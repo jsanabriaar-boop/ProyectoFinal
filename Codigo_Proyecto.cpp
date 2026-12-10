@@ -245,3 +245,100 @@ int calcularPuntaje(const std::string& palabra_secreta, int fallos, int max_inte
     double base = static_cast<double>(palabra_secreta.size()) * 100.0 + static_cast<double>(restantes) * 150.0;
     return static_cast<int>(std::llround(base * multiplicador));
 }
+
+void guardarPuntuacion(
+    const std::string& jugador,
+    const std::string& dificultad,
+    int puntaje,
+    const std::string& palabra,
+    bool gano
+) {
+    std::string nombre_limpio = trim(jugador);
+    if (nombre_limpio.empty()) nombre_limpio = "Anonimo";
+    std::replace(nombre_limpio.begin(), nombre_limpio.end(), '|', '/');
+
+    std::ofstream out(ARCHIVO_PUNTUACIONES.c_str(), std::ios::app);
+    if (out.is_open()) {
+        out << nombre_limpio << "|"
+            << fechaActual() << "|"
+            << dificultad << "|"
+            << puntaje << "|"
+            << palabra << "|"
+            << (gano ? "Victoria" : "Derrota") << "\n";
+    }
+}
+
+void consultarPuntuaciones() {
+    std::cout << "\n--- TABLA DE PUNTUACIONES ---\n";
+    if (!archivoExiste(ARCHIVO_PUNTUACIONES)) {
+        std::cout << "Aun no hay puntuaciones registradas.\n";
+        return;
+    }
+
+    std::ifstream in(ARCHIVO_PUNTUACIONES.c_str());
+    std::vector<RegistroPuntuacion> registros;
+    std::string linea;
+
+    while (std::getline(in, linea)) {
+        if (trim(linea).empty()) continue;
+        std::stringstream ss(linea);
+        std::string puntaje_str;
+        RegistroPuntuacion reg;
+
+        if (!std::getline(ss, reg.jugador, '|')) continue;
+        if (!std::getline(ss, reg.fecha, '|')) continue;
+        if (!std::getline(ss, reg.dificultad, '|')) continue;
+        if (!std::getline(ss, puntaje_str, '|')) continue;
+        if (!std::getline(ss, reg.palabra, '|')) continue;
+        if (!std::getline(ss, reg.resultado, '|')) continue;
+
+        try {
+            reg.puntaje = std::stoi(trim(puntaje_str));
+            registros.push_back(reg);
+        } catch (...) {
+            continue;
+        }
+    }
+
+    if (registros.empty()) {
+        std::cout << "Aun no hay puntuaciones registradas.\n";
+        return;
+    }
+
+    std::sort(registros.begin(), registros.end(), [](const RegistroPuntuacion& a, const RegistroPuntuacion& b) {
+        return a.puntaje > b.puntaje;
+    });
+
+    size_t limite = std::min<size_t>(registros.size(), 15);
+    for (size_t i = 0; i < limite; ++i) {
+        const auto& r = registros[i];
+        std::cout << std::setw(2) << (i + 1) << ". "
+                  << std::left << std::setw(15) << r.jugador.substr(0, 15) << " | "
+                  << std::right << std::setw(5) << r.puntaje << " pts | "
+                  << std::left << std::setw(7) << r.dificultad << " | "
+                  << std::setw(8) << r.resultado << " | "
+                  << r.fecha << "\n";
+    }
+}
+
+int seleccionarDificultad() {
+    while (true) {
+        std::cout << "\nSelecciona la dificultad:\n";
+        std::cout << "  1. Facil   (7 intentos, x1.0)\n";
+        std::cout << "  2. Medio   (6 intentos, x1.5)\n";
+        std::cout << "  3. Dificil (5 intentos, x2.5)\n";
+        std::cout << "  0. Volver\n";
+        std::cout << "Opcion: ";
+
+        std::string entrada;
+        std::getline(std::cin, entrada);
+        entrada = trim(entrada);
+
+        if (entrada == "0") return -1;
+        if (entrada == "1") return 0;
+        if (entrada == "2") return 1;
+        if (entrada == "3") return 2;
+
+        std::cout << "Entrada no valida. Elige 1, 2, 3 o 0.\n";
+    }
+}
