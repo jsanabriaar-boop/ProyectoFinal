@@ -1,2 +1,0 @@
-Camilo|2026-12-10 13:10|Medio|2025|algoritmo|Victoria
-Jugador|2026-12-10 13:13|Dificil|0|criptografia|Derrota
