@@ -245,10 +245,7 @@ int calcularPuntaje(const std::string& palabra_secreta, int fallos, int max_inte
     double base = static_cast<double>(palabra_secreta.size()) * 100.0 + static_cast<double>(restantes) * 150.0;
     return static_cast<int>(std::llround(base * multiplicador));
 }
-<<<<<<< HEAD
-=======
 
->>>>>>> 84b997d5fbe7d5dcfdeb785e459e57cc9b419371
 void guardarPuntuacion(
     const std::string& jugador,
     const std::string& dificultad,
