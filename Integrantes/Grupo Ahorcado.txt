@@ -11,3 +11,61 @@ El proyecto consiste en una versión digital clásica del juego del Ahorcado eje
 El jugador intentará adivinar la palabra letra por letra dentro de un número límite de intentos. A medida que el usuario ingresa letras, la consola actualizará visualmente el estado del monigote (dibujo ASCII), las letras descubiertas y el historial de fallos. Finalmente, el juego almacenará las puntuaciones de los jugadores (que ponderarán la dificultad seleccionada) en un archivo externo para su posterior consulta.
 
 Funcionalidades:
+
+Este código implementa un Juego del Ahorcado completo en consola con persistencia de datos en archivos de texto, sistema de dificultades, puntuación calculada dinámicamente y tabla de récords.
+
+---
+
+1. Menú Principal y Navegación
+
+* Bucle de sesión continuo:** Permite jugar múltiples partidas seguidas, consultar puntajes y volver al menú sin cerrar el programa.
+* Control de errores en entradas:** Usa lectura completa de línea (`std::getline`) y limpieza de espacios (`trim`) para evitar que entradas inválidas, vacías o con múltiples caracteres rompan el flujo del programa.
+
+---
+
+2. Sistema de Dificultades Personalizable
+
+Antes de iniciar una partida, el jugador puede elegir entre 3 niveles, cada uno con sus propias reglas y archivos de vocabulario:
+
+| Nivel | Archivo de palabras | Intentos máximos | Multiplicador de puntaje |
+| --- | --- | --- | --- |
+| Fácil | `palabras_facil.txt` | 7 | x1.0 |
+| Medio | `palabras_medio.txt` | 6 | x1.5 |
+| Difícil | `palabras_dificil.txt` | 5 | x2.5 |
+
+---
+
+3. Gestión Automática de Diccionarios (Archivos `.txt`)
+
+* Autogeneración de archivos:** Si los archivos `palabras_facil.txt`, `palabras_medio.txt` o `palabras_dificil.txt` no existen en la carpeta del ejecutable, el programa los crea automáticamente usando una lista de palabras de respaldo integradas en el código.
+* Ampliable por el usuario:** Puedes abrir cualquiera de esos archivos `.txt` y agregar nuevas palabras (una por línea) sin necesidad de recompilar el programa.
+* Filtrado y validación de palabras:** Ignora líneas vacías, espacios extra y cualquier palabra que contenga números o símbolos especiales (`esSoloLetrasAscii`).
+* Selección aleatoria real:** Utiliza el motor Mersenne Twister (`std::mt19937`) con distribución uniforme para elegir una palabra distinta en cada partida.
+
+---
+
+4. Mecánicas de Juego y Tablero Dinámico
+
+* Arte ASCII escalable:** Cuenta con 8 etapas visuales de la horca (`AHORCADO_ASCII`). La función `obtenerIndiceDibujo` calcula proporcionalmente qué dibujo mostrar según el porcentaje de fallos respecto al máximo de intentos de la dificultad elegida (para que el dibujo final `[X]` coincida siempre con el último fallo, sin importar si son 5, 6 o 7 intentos).
+* Normalización de letras:** No distingue entre mayúsculas y minúsculas (`A` y `a` se tratan igual), pero respeta el formato original de la palabra al mostrarla.
+* Detección de letras repetidas:** Si el jugador ingresa una letra que ya acertó o ya falló anteriormente, el programa le avisa y **no le descuenta intentos**.
+* Panel de estado en tiempo real:** En cada turno muestra la dificultad actual, los intentos restantes, el dibujo del ahorcado, el progreso de la palabra oculta (`_`) y el historial de letras falladas.
+
+---
+
+5. Sistema de Puntuación y Récords Persistentes
+
+* Cálculo dinámico de puntaje (`calcularPuntaje`):
+* 100 puntos** por cada letra de longitud que tenga la palabra secreta.
+* 150 puntos** por cada intento que haya sobrado al ganar.
+* El total se multiplica por el factor de dificultad (`x1.0`, `x1.5` o `x2.5`) y se redondea.
+
+
+* Guardado en `puntuaciones.txt`:
+* Al ganar, pide el nombre del jugador (si se deja vacío asigna `"Anonimo"`) y guarda la partida.
+* Al perder, registra la partida automáticamente con `0` puntos bajo el nombre `"Jugador"`.
+* Almacena cada registro separado por barras (`|`) con: **Jugador, Fecha y hora exacta (`AAAA-MM-DD HH:MM`), Dificultad, Puntaje, Palabra y Resultado (Victoria/Derrota)**.
+* Sanitiza el nombre del jugador reemplazando cualquier carácter `|` por `/` para no corromper el formato del archivo.
+
+
+* Tabla de Clasificación (Top 15): La opción 2. Ver puntuaciones lee `puntuaciones.txt`, ordena todas las partidas registradas de mayor a menor puntaje (`std::sort`) y muestra las 15 mejores puntuaciones** en una tabla alineada por columnas.
