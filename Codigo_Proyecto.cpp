@@ -245,6 +245,10 @@ int calcularPuntaje(const std::string& palabra_secreta, int fallos, int max_inte
     double base = static_cast<double>(palabra_secreta.size()) * 100.0 + static_cast<double>(restantes) * 150.0;
     return static_cast<int>(std::llround(base * multiplicador));
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 84b997d5fbe7d5dcfdeb785e459e57cc9b419371
 void guardarPuntuacion(
     const std::string& jugador,
     const std::string& dificultad,
@@ -341,6 +345,7 @@ int seleccionarDificultad() {
         std::cout << "Entrada no valida. Elige 1, 2, 3 o 0.\n";
     }
 }
+<<<<<<< HEAD
 void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
     std::string palabra_secreta = cargarPalabraAleatoria(config, rng);
 
