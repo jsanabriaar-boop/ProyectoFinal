@@ -1,2 +1,3 @@
 Camilo|2026-12-10 13:10|Medio|2025|algoritmo|Victoria
 Jugador|2026-12-10 13:13|Dificil|0|criptografia|Derrota
+Jugador|2026-12-10 17:48|Facil|0|agua|Derrota

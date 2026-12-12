@@ -1,0 +1,7 @@
+sol
+casa
+gato
+mesa
+libro
+arbol
+agua

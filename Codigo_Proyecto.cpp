@@ -12,11 +12,13 @@
 #include <string>
 #include <vector>
 
+// Comprueba si un archivo existe y puede abrirse para lectura
 bool archivoExiste(const std::string& ruta) {
     std::ifstream f(ruta.c_str());
     return f.good();
 }
 
+// Parametros de cada nivel de dificultad y palabras de respaldo si falta el archivo
 struct ConfigDificultad {
     std::string nombre;
     std::string archivo_palabras;
@@ -25,6 +27,7 @@ struct ConfigDificultad {
     std::vector<std::string> palabras_respaldo;
 };
 
+// Estructura para representar una partida guardada en el historial
 struct RegistroPuntuacion {
     std::string jugador;
     std::string fecha;
@@ -36,6 +39,7 @@ struct RegistroPuntuacion {
 
 const std::string ARCHIVO_PUNTUACIONES = "puntuaciones.txt";
 
+// Catalogo de dificultades disponibles
 const std::vector<ConfigDificultad> DIFICULTADES = {
     {
         "Facil",
@@ -60,6 +64,7 @@ const std::vector<ConfigDificultad> DIFICULTADES = {
     }
 };
 
+// Estados visuales del muneco del ahorcado (del inicio hasta el estado final)
 const std::vector<std::string> AHORCADO_ASCII = {
     R"(
       +---+
@@ -135,6 +140,7 @@ const std::vector<std::string> AHORCADO_ASCII = {
     )"
 };
 
+// Elimina espacios y saltos de linea al inicio y al final de una cadena
 std::string trim(const std::string& str) {
     size_t inicio = str.find_first_not_of(" \t\r\n");
     if (inicio == std::string::npos) return "";
@@ -142,6 +148,7 @@ std::string trim(const std::string& str) {
     return str.substr(inicio, fin - inicio + 1);
 }
 
+// Verifica que la cadena no este vacia y contenga solo letras ASCII
 bool esSoloLetrasAscii(const std::string& s) {
     if (s.empty()) return false;
     for (unsigned char c : s) {
@@ -150,10 +157,12 @@ bool esSoloLetrasAscii(const std::string& s) {
     return true;
 }
 
+// Convierte un caracter a minuscula para comparar letras sin importar mayusculas
 char normalizarCaracter(unsigned char c) {
     return static_cast<char>(std::tolower(c));
 }
 
+// Obtiene la fecha y hora local formateada como "YYYY-MM-DD HH:MM"
 std::string fechaActual() {
     std::time_t ahora = std::time(nullptr);
     std::tm* tiempo_local = std::localtime(&ahora);
@@ -164,6 +173,7 @@ std::string fechaActual() {
     return "0000-00-00 00:00";
 }
 
+// Crea el archivo de palabras si no existe, lee palabras validas y selecciona una al azar
 std::string cargarPalabraAleatoria(const ConfigDificultad& config, std::mt19937& rng) {
     if (!archivoExiste(config.archivo_palabras)) {
         std::ofstream out(config.archivo_palabras.c_str());
@@ -182,6 +192,7 @@ std::string cargarPalabraAleatoria(const ConfigDificultad& config, std::mt19937&
         }
     }
 
+    // Usa las palabras por defecto si el archivo esta vacio o sin entradas validas
     if (palabras.empty()) {
         palabras = config.palabras_respaldo;
     }
@@ -190,6 +201,7 @@ std::string cargarPalabraAleatoria(const ConfigDificultad& config, std::mt19937&
     return palabras[dist(rng)];
 }
 
+// Mapea proporcionalmente el numero de fallos al indice del dibujo ASCII
 int obtenerIndiceDibujo(int fallos, int max_intentos) {
     int max_idx = static_cast<int>(AHORCADO_ASCII.size()) - 1;
     if (max_intentos <= 1) {
@@ -200,6 +212,7 @@ int obtenerIndiceDibujo(int fallos, int max_intentos) {
     return std::max(0, std::min(idx, max_idx));
 }
 
+// Dibuja en consola el estado actual de la partida: intentos, muneco, palabra y fallos
 void mostrarTablero(
     const std::string& palabra_secreta,
     const std::set<char>& letras_adivinadas,
@@ -217,6 +230,7 @@ void mostrarTablero(
     std::cout << "=============================================\n";
     std::cout << AHORCADO_ASCII[idx_dibujo] << "\n";
 
+    // Revela solo las letras ya acertadas y muestra '_' en las pendientes
     std::cout << " Palabra: ";
     for (char c : palabra_secreta) {
         char norm = normalizarCaracter(static_cast<unsigned char>(c));
@@ -240,12 +254,14 @@ void mostrarTablero(
     std::cout << "\n---------------------------------------------\n";
 }
 
+// Calcula el puntaje final segun longitud de palabra, intentos restantes y multiplicador
 int calcularPuntaje(const std::string& palabra_secreta, int fallos, int max_intentos, double multiplicador) {
     int restantes = std::max(0, max_intentos - fallos);
     double base = static_cast<double>(palabra_secreta.size()) * 100.0 + static_cast<double>(restantes) * 150.0;
     return static_cast<int>(std::llround(base * multiplicador));
 }
 
+// Agrega una linea con el resultado de la partida al archivo de puntuaciones
 void guardarPuntuacion(
     const std::string& jugador,
     const std::string& dificultad,
@@ -255,6 +271,7 @@ void guardarPuntuacion(
 ) {
     std::string nombre_limpio = trim(jugador);
     if (nombre_limpio.empty()) nombre_limpio = "Anonimo";
+    // Reemplaza '|' para no romper el formato delimitado por tuberias del archivo
     std::replace(nombre_limpio.begin(), nombre_limpio.end(), '|', '/');
 
     std::ofstream out(ARCHIVO_PUNTUACIONES.c_str(), std::ios::app);
@@ -268,6 +285,7 @@ void guardarPuntuacion(
     }
 }
 
+// Lee el historial de puntuaciones, lo ordena de mayor a menor y muestra el top 15
 void consultarPuntuaciones() {
     std::cout << "\n--- TABLA DE PUNTUACIONES ---\n";
     if (!archivoExiste(ARCHIVO_PUNTUACIONES)) {
@@ -296,6 +314,7 @@ void consultarPuntuaciones() {
             reg.puntaje = std::stoi(trim(puntaje_str));
             registros.push_back(reg);
         } catch (...) {
+            // Ignora lineas corruptas o con puntaje no numerico
             continue;
         }
     }
@@ -321,6 +340,7 @@ void consultarPuntuaciones() {
     }
 }
 
+// Muestra el menu de dificultad y devuelve el indice en DIFICULTADES (o -1 para volver)
 int seleccionarDificultad() {
     while (true) {
         std::cout << "\nSelecciona la dificultad:\n";
@@ -342,10 +362,12 @@ int seleccionarDificultad() {
         std::cout << "Entrada no valida. Elige 1, 2, 3 o 0.\n";
     }
 }
-<<<<<<< HEAD
+
+// Ejecuta el bucle principal de una partida completa del ahorcado
 void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
     std::string palabra_secreta = cargarPalabraAleatoria(config, rng);
 
+    // Conjunto de letras unicas que componen la palabra secreta
     std::set<char> letras_objetivo;
     for (char c : palabra_secreta) {
         letras_objetivo.insert(normalizarCaracter(static_cast<unsigned char>(c)));
@@ -358,6 +380,7 @@ void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
     while (true) {
         mostrarTablero(palabra_secreta, letras_adivinadas, fallos_historial, max_intentos, config.nombre);
 
+        // Comprueba si ya se adivinaron todas las letras objetivo
         bool gano = true;
         for (char objetivo : letras_objetivo) {
             if (!letras_adivinadas.count(objetivo)) {
@@ -379,6 +402,7 @@ void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
             break;
         }
 
+        // Comprueba si se agotaron los intentos permitidos
         if (static_cast<int>(fallos_historial.size()) >= max_intentos) {
             std::cout << "\nTe quedaste sin intentos! La palabra era: '" << palabra_secreta << "'.\n";
             guardarPuntuacion("Jugador", config.nombre, 0, palabra_secreta, false);
@@ -390,6 +414,7 @@ void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
         std::getline(std::cin, entrada);
         entrada = trim(entrada);
 
+        // Valida que la entrada sea exactamente una letra alfabetica
         if (entrada.size() != 1 || !std::isalpha(static_cast<unsigned char>(entrada[0]))) {
             std::cout << "Por favor, ingresa una unica letra valida.\n";
             continue;
@@ -404,6 +429,7 @@ void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
             continue;
         }
 
+        // Registra la letra como acierto o como fallo
         if (letras_objetivo.count(letra_norm)) {
             letras_adivinadas.insert(letra_norm);
         } else {
@@ -412,6 +438,7 @@ void jugarPartida(const ConfigDificultad& config, std::mt19937& rng) {
     }
 }
 
+// Punto de entrada: inicializa el generador aleatorio y controla el menu principal
 int main() {
     std::mt19937 rng(static_cast<unsigned int>(std::time(nullptr)));
 
